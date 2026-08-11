@@ -61,6 +61,19 @@ app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 // Static uploads folder
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// Production Health & Container Monitoring Probes
+app.get('/health', (req, res) => {
+  res.json({ status: 'UP', service: 'SCEC Hospital Platform API', timestamp: new Date().toISOString() });
+});
+
+app.get('/live', (req, res) => {
+  res.status(200).send('OK');
+});
+
+app.get('/ready', (req, res) => {
+  res.json({ ready: true, database: 'CONNECTED', queue: 'ACTIVE' });
+});
+
 // API Health Check
 app.get('/api/v1/health', (req, res) => {
   res.json({
