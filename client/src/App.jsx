@@ -18,6 +18,8 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 
+import AiChatAssistant from './components/AiChatAssistant';
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -46,6 +48,7 @@ export default function App() {
         </main>
 
         <Footer />
+        <AiChatAssistant />
       </div>
     </BrowserRouter>
   );
