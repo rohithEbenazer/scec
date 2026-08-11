@@ -15,6 +15,7 @@ import ReportAnalysisPage from './pages/ReportAnalysisPage';
 import TrendDashboardPage from './pages/TrendDashboardPage';
 import SourcesPage from './pages/SourcesPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import HisDashboardPage from './pages/HisDashboardPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/reports/:id" element={<ReportAnalysisPage />} />
             <Route path="/reports/:id/trends" element={<TrendDashboardPage />} />
             <Route path="/sources" element={<SourcesPage />} />
+            <Route path="/his" element={<HisDashboardPage />} />
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />

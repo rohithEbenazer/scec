@@ -18,6 +18,7 @@ const aiRoutes = require('./routes/aiRoutes');
 const sourceRoutes = require('./routes/sourceRoutes');
 const panelRoutes = require('./routes/panelRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const hisRoutes = require('./routes/hisRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -82,6 +83,7 @@ app.use('/api/v1/ai', aiRoutes);
 app.use('/api/v1/sources', sourceRoutes);
 app.use('/api/v1/panels', panelRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/his', hisRoutes);
 
 // Frontend static assets & SPA fallback
 app.use(express.static(path.join(__dirname, '../client/dist')));

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity, Upload, Search, Layers, Columns, ShieldCheck, UserCheck, Settings } from 'lucide-react';
+import { Activity, Upload, Search, Layers, Columns, ShieldCheck, UserCheck, Settings, Building2 } from 'lucide-react';
 
 export default function Navbar() {
   const location = useLocation();
@@ -10,6 +10,7 @@ export default function Navbar() {
     { name: 'Categories', path: '/categories', icon: Layers },
     { name: 'Compare Tests', path: '/compare', icon: Columns },
     { name: 'Panels', path: '/panels', icon: Activity },
+    { name: 'Hospital HIS', path: '/his', icon: Building2 },
     { name: 'Upload Report', path: '/upload', icon: Upload },
     { name: 'Trusted Sources', path: '/sources', icon: ShieldCheck },
     { name: 'Admin Console', path: '/admin', icon: Settings }
