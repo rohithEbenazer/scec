@@ -1,6 +1,70 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bot, X, Send, Sparkles, ShieldAlert, BookOpen, User, RefreshCw } from 'lucide-react';
+import { Bot, X, Send, Sparkles, AlertTriangle, BookOpen, User, CheckCircle } from 'lucide-react';
 import { fetchJson } from '../api/client';
+
+/**
+ * Renders formatted text with bold, bullets, and headings cleanly
+ */
+function renderFormattedMessage(text) {
+  if (!text) return null;
+
+  // Split lines
+  const lines = text.split('\n');
+  return (
+    <div className="space-y-1.5 leading-relaxed">
+      {lines.map((line, idx) => {
+        if (!line.trim()) return <div key={idx} className="h-1" />;
+
+        // Header ###
+        if (line.startsWith('### ')) {
+          return (
+            <h4 key={idx} className="text-xs font-bold text-sky-400 border-b border-slate-800 pb-1 mt-1">
+              {line.replace('### ', '')}
+            </h4>
+          );
+        }
+
+        // Emergency banner inside text
+        if (line.includes('CRITICAL MEDICAL EMERGENCY ALERT')) {
+          return (
+            <div key={idx} className="p-2.5 bg-rose-950/90 border border-rose-500/50 rounded-xl text-rose-200 font-bold text-[11px] flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 animate-pulse" />
+              <span>{line.replace(/[*🚨]/g, '')}</span>
+            </div>
+          );
+        }
+
+        // Bullet point • or -
+        const isBullet = line.trim().startsWith('•') || line.trim().startsWith('- ');
+        const cleanLine = isBullet ? line.trim().replace(/^[•\-]\s*/, '') : line;
+
+        // Parse bold text **bold**
+        const parts = cleanLine.split(/(\*\*.*?\*\*)/g);
+        const parsedContent = parts.map((part, pIdx) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return (
+              <strong key={pIdx} className="font-semibold text-slate-100">
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          return part;
+        });
+
+        if (isBullet) {
+          return (
+            <div key={idx} className="flex items-start gap-1.5 pl-1">
+              <span className="text-sky-400 font-bold">•</span>
+              <span className="text-slate-300">{parsedContent}</span>
+            </div>
+          );
+        }
+
+        return <p key={idx} className="text-slate-300">{parsedContent}</p>;
+      })}
+    </div>
+  );
+}
 
 export default function AiChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
@@ -8,7 +72,7 @@ export default function AiChatAssistant() {
   const [messages, setMessages] = useState([
     {
       sender: 'ai',
-      text: 'Hello! I am your AI Medical Test & RAG Assistant. Ask me anything about laboratory tests, reference intervals, specimen rules, or diagnostic panels.',
+      text: 'Hello! I am your **AI Medical Test & Research Assistant**.\n\nAsk me anything about laboratory tests, reference intervals, specimen requirements, fasting rules, or interpret lab values.',
       citations: [],
       isEmergency: false
     }
@@ -35,12 +99,13 @@ export default function AiChatAssistant() {
         body: JSON.stringify({ query: textToSend })
       });
 
-      const aiData = res.data;
+      const aiData = res.data || {};
       const aiMsg = {
         sender: 'ai',
-        text: aiData.answer,
-        citations: aiData.sources || [],
-        isEmergency: aiData.emergencyTriggered || false
+        text: aiData.answer || 'No response generated.',
+        citations: aiData.citations || aiData.sources || [],
+        isEmergency: aiData.isEmergency || aiData.emergencyTriggered || false,
+        aiEngine: aiData.aiEngine || 'Medical RAG Engine'
       };
 
       setMessages((prev) => [...prev, aiMsg]);
@@ -49,7 +114,9 @@ export default function AiChatAssistant() {
         ...prev,
         {
           sender: 'ai',
-          text: `Error connecting to AI service: ${err.message}. Please try again.`
+          text: `Error connecting to AI service: ${err.message}. Please try again.`,
+          citations: [],
+          isEmergency: false
         }
       ]);
     } finally {
@@ -70,7 +137,7 @@ export default function AiChatAssistant() {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="px-4 py-3 rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 text-slate-950 font-bold text-xs shadow-2xl shadow-sky-500/30 flex items-center gap-2 hover:scale-105 transition-all"
+          className="px-4 py-3 rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 text-slate-950 font-bold text-xs shadow-2xl shadow-sky-500/30 flex items-center gap-2 hover:scale-105 transition-all cursor-pointer"
         >
           <Bot className="w-5 h-5 text-slate-950" />
           <span>AI Research Assistant</span>
@@ -80,7 +147,7 @@ export default function AiChatAssistant() {
 
       {/* Chat Drawer Window */}
       {isOpen && (
-        <div className="w-[90vw] sm:w-[420px] h-[580px] glass-panel rounded-3xl border border-slate-700/80 shadow-2xl flex flex-col overflow-hidden bg-slate-950/95 backdrop-blur-xl">
+        <div className="w-[90vw] sm:w-[440px] h-[580px] glass-panel rounded-3xl border border-slate-700/80 shadow-2xl flex flex-col overflow-hidden bg-slate-950/95 backdrop-blur-xl">
           {/* Header */}
           <div className="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -117,27 +184,43 @@ export default function AiChatAssistant() {
                 )}
 
                 <div
-                  className={`max-w-[82%] p-3 rounded-2xl ${
+                  className={`max-w-[85%] p-3 rounded-2xl ${
                     msg.sender === 'user'
                       ? 'bg-sky-500 text-slate-950 font-medium rounded-tr-none'
                       : msg.isEmergency
-                      ? 'bg-rose-950/80 border border-rose-500/50 text-rose-200 rounded-tl-none'
+                      ? 'bg-rose-950/90 border border-rose-500/60 text-rose-200 rounded-tl-none'
                       : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none'
                   }`}
                 >
-                  <p className="leading-relaxed whitespace-pre-line">{msg.text}</p>
+                  {renderFormattedMessage(msg.text)}
 
-                  {/* Citations Box if available */}
-                  {msg.citations && msg.citations.length > 0 && (
-                    <div className="mt-2 pt-2 border-t border-slate-800 text-[10px] text-slate-400 space-y-1">
-                      <strong className="text-sky-400 block font-semibold flex items-center gap-1">
-                        <BookOpen className="w-3 h-3" /> Grounded Source Citations:
-                      </strong>
-                      {msg.citations.map((c, cIdx) => (
-                        <div key={cIdx} className="truncate">
-                          • {c.title} ({c.organization})
+                  {/* Engine Tag & Citations Box */}
+                  {msg.sender === 'ai' && (
+                    <div className="mt-2.5 pt-2 border-t border-slate-800/80 space-y-1.5 text-[10px]">
+                      {msg.aiEngine && (
+                        <span className="inline-block font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                          Engine: {msg.aiEngine}
+                        </span>
+                      )}
+
+                      {msg.citations && msg.citations.length > 0 && (
+                        <div className="space-y-1 text-slate-400">
+                          <strong className="text-sky-400 font-semibold block flex items-center gap-1">
+                            <BookOpen className="w-3 h-3 text-sky-400" /> Grounded Source Citations:
+                          </strong>
+                          {msg.citations.map((c, cIdx) => (
+                            <a
+                              key={cIdx}
+                              href={c.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block truncate text-slate-300 hover:text-sky-400 transition-colors"
+                            >
+                              • {c.title} ({c.organization})
+                            </a>
+                          ))}
                         </div>
-                      ))}
+                      )}
                     </div>
                   )}
                 </div>
@@ -168,7 +251,7 @@ export default function AiChatAssistant() {
                   <button
                     key={i}
                     onClick={() => handleSend(q)}
-                    className="text-[10px] bg-slate-900 hover:bg-slate-800 text-sky-300 px-2.5 py-1 rounded-lg border border-slate-800 text-left truncate max-w-full"
+                    className="text-[10px] bg-slate-900 hover:bg-slate-800 text-sky-300 px-2.5 py-1 rounded-lg border border-slate-800 text-left truncate max-w-full cursor-pointer"
                   >
                     {q}
                   </button>
@@ -195,7 +278,7 @@ export default function AiChatAssistant() {
             <button
               type="submit"
               disabled={loading || !inputQuery.trim()}
-              className="p-2.5 bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 rounded-xl font-bold shadow-md transition-all"
+              className="p-2.5 bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 rounded-xl font-bold shadow-md transition-all cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>

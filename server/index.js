@@ -1,9 +1,16 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const cookieParser = require('cookie-parser');
+const compression = require('compression');
 const path = require('path');
 require('dotenv').config();
 
 const { connectDB } = require('./config/db');
+const { requestIdMiddleware } = require('./middleware/requestId');
+const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
+
 const testRoutes = require('./routes/testRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const authRoutes = require('./routes/authRoutes');
@@ -18,25 +25,56 @@ const PORT = process.env.PORT || 5000;
 // Connect to MongoDB
 connectDB();
 
-// Middleware
-app.use(cors());
+// 1. Production Security & Performance Middleware
+app.use(requestIdMiddleware);
+app.use(helmet({
+  contentSecurityPolicy: false, // Enabled via CDN script policy
+  crossOriginEmbedderPolicy: false
+}));
+app.use(compression());
+app.use(cookieParser());
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
+
+// Rate Limiter: Max 100 requests per 15 minutes per IP
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 150,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Rate limit exceeded. Please try again after 15 minutes.'
+    }
+  }
+});
+app.use('/api/', apiLimiter);
+
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
 // Static uploads folder
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Health Check API
+// API Health Check
 app.get('/api/v1/health', (req, res) => {
   res.json({
-    status: 'online',
-    service: 'Medical Test Analysis & Research Platform API',
-    timestamp: new Date().toISOString(),
-    version: '1.0.0'
+    success: true,
+    data: {
+      status: 'online',
+      service: 'Medical Test Analysis & Research Platform API',
+      timestamp: new Date().toISOString(),
+      version: '1.0.0',
+      requestId: req.id
+    }
   });
 });
 
-// API Routes
+// Versioned API Routes (/api/v1/)
 app.use('/api/v1/tests', testRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/auth', authRoutes);
@@ -45,24 +83,19 @@ app.use('/api/v1/sources', sourceRoutes);
 app.use('/api/v1/panels', panelRoutes);
 app.use('/api/v1/admin', adminRoutes);
 
-// Global Error Handler
-app.use((err, req, res, next) => {
-  console.error('[API Error]', err.stack);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || 'Internal Server Error',
-    error: process.env.NODE_ENV === 'development' ? err : {}
-  });
-});
-
-// Serve frontend static assets & SPA fallback
+// Frontend static assets & SPA fallback
 app.use(express.static(path.join(__dirname, '../client/dist')));
+
+// 404 Route Handler for unmapped API endpoints
+app.use('/api/*', notFoundHandler);
+
+// Single Page Application Fallback for Client Router
 app.get('*', (req, res) => {
-  if (req.path.startsWith('/api')) {
-    return res.status(404).json({ success: false, message: 'API endpoint not found.' });
-  }
   res.sendFile(path.join(__dirname, '../client/dist/index.html'));
 });
+
+// Centralized Production Error Handler
+app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`====================================================`);
