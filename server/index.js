@@ -19,6 +19,21 @@ const sourceRoutes = require('./routes/sourceRoutes');
 const panelRoutes = require('./routes/panelRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const hisRoutes = require('./routes/hisRoutes');
+const criticalAlertRoutes = require('./routes/criticalAlertRoutes');
+const aiReviewRoutes = require('./routes/aiReviewRoutes');
+// Phase 1 & 2 new routes
+const trendRoutes = require('./routes/trendRoutes');
+const copilotRoutes = require('./routes/copilotRoutes');
+const patientRoutes = require('./routes/patientRoutes');
+const orderSetRoutes = require('./routes/orderSetRoutes');
+const nurseRoutes = require('./routes/nurseRoutes');
+const marRoutes = require('./routes/marRoutes');
+const bedRoutes = require('./routes/bedRoutes');
+const emergencyRoutes = require('./routes/emergencyRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const consentRoutes = require('./routes/consentRoutes');
+const appointmentRoutes = require('./routes/appointmentRoutes');
+const securityRoutes = require('./routes/securityRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -97,6 +112,21 @@ app.use('/api/v1/sources', sourceRoutes);
 app.use('/api/v1/panels', panelRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/his', hisRoutes);
+app.use('/api/v1/alerts', criticalAlertRoutes);
+app.use('/api/v1/reviews', aiReviewRoutes);
+// Phase 1 & 2 new routes
+app.use('/api/v1/trends', trendRoutes);
+app.use('/api/v1/copilot', copilotRoutes);
+app.use('/api/v1/patients', patientRoutes);
+app.use('/api/v1/ordersets', orderSetRoutes);
+app.use('/api/v1/nurse', nurseRoutes);
+app.use('/api/v1/mar', marRoutes);
+app.use('/api/v1/beds', bedRoutes);
+app.use('/api/v1/emergency', emergencyRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/consent', consentRoutes);
+app.use('/api/v1/appointments', appointmentRoutes);
+app.use('/api/v1/security', securityRoutes);
 
 // Frontend static assets & SPA fallback
 app.use(express.static(path.join(__dirname, '../client/dist')));
