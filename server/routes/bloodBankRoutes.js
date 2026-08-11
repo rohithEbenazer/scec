@@ -1,0 +1,10 @@
+﻿const express = require("express");
+const router = express.Router();
+const { getInventory, createRequest, issueBlood, getRequests, addDonor, getDonors } = require("../controllers/bloodBankController");
+router.get("/inventory", getInventory);
+router.get("/requests", getRequests);
+router.get("/donors", getDonors);
+router.post("/requests", createRequest);
+router.post("/issue", issueBlood);
+router.post("/donors", addDonor);
+module.exports = router;

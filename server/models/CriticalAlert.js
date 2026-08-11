@@ -1,26 +1,26 @@
-const mongoose = require('mongoose');
-
+﻿const mongoose = require("mongoose");
 const criticalAlertSchema = new mongoose.Schema({
-  alertId: {
-    type: String,
-    required: true,
-    unique: true,
-    default: () => `ALT-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`
-  },
+  alertId: { type: String, default: () => `ALERT-${Date.now()}`, unique: true },
   patientMrn: { type: String, required: true, index: true },
-  patientName: { type: String, required: true },
+  patientName: { type: String },
   testName: { type: String, required: true },
-  value: { type: Number, required: true },
-  unit: { type: String, required: true },
-  panicMessage: { type: String, required: true },
-  severity: { type: String, enum: ['CRITICAL_PANIC_LOW', 'CRITICAL_PANIC_HIGH', 'HIGH'], default: 'CRITICAL_PANIC_HIGH' },
-  notifiedTo: [{ doctorName: String, role: String }],
+  value: { type: String, required: true },
+  unit: { type: String },
+  referenceRange: { type: String },
+  severity: { type: String, enum: ["CRITICAL_HIGH", "CRITICAL_LOW", "PANIC", "CRITICAL"], default: "CRITICAL" },
+  status: { type: String, enum: ["ACTIVE", "ACKNOWLEDGED", "ESCALATED", "RESOLVED"], default: "ACTIVE" },
+  reportId: { type: String },
+  notifiedDoctor: { type: String },
+  notifiedAt: { type: Date },
   acknowledgedBy: { type: String },
   acknowledgedAt: { type: Date },
-  status: { type: String, enum: ['ACTIVE_ALERT', 'ACKNOWLEDGED', 'ESCALATED', 'RESOLVED'], default: 'ACTIVE_ALERT' },
-  tenantId: { type: String, default: 'default-hospital' }
-}, {
-  timestamps: true
-});
-
-module.exports = mongoose.model('CriticalAlert', criticalAlertSchema);
+  acknowledgementNote: { type: String },
+  escalatedAt: { type: Date },
+  escalatedTo: { type: String },
+  escalationReason: { type: String },
+  resolvedAt: { type: Date },
+  resolvedBy: { type: String },
+  autoEscalateAfterMinutes: { type: Number, default: 30 },
+  tenantId: { type: String, default: "default-hospital" }
+}, { timestamps: true });
+module.exports = mongoose.model("CriticalAlert", criticalAlertSchema);

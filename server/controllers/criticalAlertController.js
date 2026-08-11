@@ -1,76 +1,53 @@
-const CriticalAlert = require('../models/CriticalAlert');
-const { logAuditEvent } = require('../services/audit/auditService');
+﻿const CriticalAlert = require("../models/CriticalAlert");
+const { createNotification } = require("../services/notificationService");
 
-/**
- * Get all active critical panic alerts
- */
-const getActiveAlerts = async (req, res, next) => {
+const getActiveAlerts = async (req, res) => {
   try {
-    const dbAlerts = await CriticalAlert.find({ status: 'ACTIVE_ALERT' }).sort({ createdAt: -1 }).lean();
-    
-    // Mock fallback alerts if DB empty
-    const mockAlerts = [
-      {
-        alertId: 'ALT-2026-9001',
-        patientMrn: 'HOSP-2026-00001234',
-        patientName: 'John Doe',
-        testName: 'Fasting Blood Glucose',
-        value: 38,
-        unit: 'mg/dL',
-        panicMessage: 'Severe Hypoglycemia (< 40 mg/dL panic threshold)',
-        severity: 'CRITICAL_PANIC_LOW',
-        status: 'ACTIVE_ALERT',
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    res.json({
-      success: true,
-      data: dbAlerts.length > 0 ? dbAlerts : mockAlerts
-    });
-  } catch (err) {
-    next(err);
-  }
+    const alerts = await CriticalAlert.find({ status: { $in: ["ACTIVE", "ESCALATED"] } }).sort({ createdAt: -1 }).lean();
+    res.json({ success: true, data: alerts, count: alerts.length });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
 
-/**
- * Doctor acknowledges a critical alert
- */
-const acknowledgeAlert = async (req, res, next) => {
+const createAlert = async (req, res) => {
   try {
-    const { alertId } = req.params;
-    const doctorName = (req.user && req.user.name) || 'Dr. Robert Vance, MD';
-
-    let alert = await CriticalAlert.findOne({ alertId });
-    if (alert) {
-      alert.status = 'ACKNOWLEDGED';
-      alert.acknowledgedBy = doctorName;
-      alert.acknowledgedAt = new Date();
-      await alert.save();
-    }
-
-    // Log mandatory audit event
-    await logAuditEvent({
-      req,
-      action: 'CRITICAL_ALERT_ACKNOWLEDGED',
-      resourceType: 'CRITICAL_ALERT',
-      resourceId: alertId,
-      reason: `Critical alert acknowledged by clinician ${doctorName}`,
-      metadata: { alertId, doctorName, acknowledgedAt: new Date().toISOString() }
-    });
-
-    res.json({
-      success: true,
-      data: {
-        alertId,
-        status: 'ACKNOWLEDGED',
-        acknowledgedBy: doctorName,
-        acknowledgedAt: new Date().toISOString()
-      }
-    });
-  } catch (err) {
-    next(err);
-  }
+    const alert = new CriticalAlert(req.body);
+    await alert.save();
+    await createNotification(req.body.notifiedDoctor, "CRITICAL_LAB", `CRITICAL: ${req.body.testName}`, `Patient ${req.body.patientMrn} — ${req.body.testName}: ${req.body.value} ${req.body.unit || ""}`, { priority: "CRITICAL", linkedId: alert.alertId, linkedType: "CriticalAlert" });
+    res.status(201).json({ success: true, data: alert });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
 
-module.exports = { getActiveAlerts, acknowledgeAlert };
+const acknowledgeAlert = async (req, res) => {
+  try {
+    const { acknowledgedBy, acknowledgementNote } = req.body;
+    const alert = await CriticalAlert.findByIdAndUpdate(req.params.id, { status: "ACKNOWLEDGED", acknowledgedBy, acknowledgedAt: new Date(), acknowledgementNote }, { new: true });
+    if (!alert) return res.status(404).json({ success: false, message: "Alert not found" });
+    res.json({ success: true, data: alert });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+};
+
+const escalateAlert = async (req, res) => {
+  try {
+    const { escalatedTo, escalationReason } = req.body;
+    const alert = await CriticalAlert.findByIdAndUpdate(req.params.id, { status: "ESCALATED", escalatedAt: new Date(), escalatedTo, escalationReason }, { new: true });
+    if (!alert) return res.status(404).json({ success: false, message: "Alert not found" });
+    await createNotification(escalatedTo, "CRITICAL_LAB", `ESCALATED CRITICAL: ${alert.testName}`, `Escalation for patient ${alert.patientMrn} — ${escalationReason}`, { priority: "CRITICAL" });
+    res.json({ success: true, data: alert });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+};
+
+const resolveAlert = async (req, res) => {
+  try {
+    const alert = await CriticalAlert.findByIdAndUpdate(req.params.id, { status: "RESOLVED", resolvedAt: new Date(), resolvedBy: req.body.resolvedBy }, { new: true });
+    res.json({ success: true, data: alert });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+};
+
+const getAlertsByPatient = async (req, res) => {
+  try {
+    const alerts = await CriticalAlert.find({ patientMrn: req.params.mrn }).sort({ createdAt: -1 }).lean();
+    res.json({ success: true, data: alerts });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+};
+
+module.exports = { getActiveAlerts, createAlert, acknowledgeAlert, escalateAlert, resolveAlert, getAlertsByPatient };

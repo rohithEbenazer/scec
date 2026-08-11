@@ -1,8 +1,10 @@
-const express = require('express');
+﻿const express = require("express");
 const router = express.Router();
-const { getActiveAlerts, acknowledgeAlert } = require('../controllers/criticalAlertController');
-
-router.get('/active', getActiveAlerts);
-router.post('/:alertId/acknowledge', acknowledgeAlert);
-
+const { getActiveAlerts, createAlert, acknowledgeAlert, escalateAlert, resolveAlert, getAlertsByPatient } = require("../controllers/criticalAlertController");
+router.get("/active", getActiveAlerts);
+router.get("/patient/:mrn", getAlertsByPatient);
+router.post("/", createAlert);
+router.patch("/:id/acknowledge", acknowledgeAlert);
+router.patch("/:id/escalate", escalateAlert);
+router.patch("/:id/resolve", resolveAlert);
 module.exports = router;
