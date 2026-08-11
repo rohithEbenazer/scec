@@ -269,6 +269,82 @@ export default function TestDetailPage() {
         </div>
       </div>
 
+      {/* Analyte Unit Converter Tool */}
+      <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+        <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+          <Activity className="w-4 h-4 text-sky-400" /> Analyte-Aware Unit Conversion Calculator
+        </h3>
+        <p className="text-xs text-slate-400">
+          Convert values for this test between US Conventional and SI Metric units using analyte-specific molecular weight stoichiometry.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pt-2">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 mb-1">Value to Convert</label>
+            <input
+              type="number"
+              defaultValue={100}
+              id="converterValueInput"
+              className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 mb-1">From Unit</label>
+            <input
+              type="text"
+              defaultValue={test.defaultReferenceRanges && test.defaultReferenceRanges[0] ? test.defaultReferenceRanges[0].unit : 'mg/dL'}
+              id="converterFromUnit"
+              className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 mb-1">To Target Unit</label>
+            <input
+              type="text"
+              defaultValue="mmol/L"
+              id="converterToUnit"
+              className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
+            />
+          </div>
+
+          <button
+            onClick={async () => {
+              const val = document.getElementById('converterValueInput').value;
+              const fromU = document.getElementById('converterFromUnit').value;
+              const toU = document.getElementById('converterToUnit').value;
+              const resultEl = document.getElementById('converterResultDisplay');
+              try {
+                const res = await fetchJson('/tests/convert-unit', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    analyteKey: test.slug.split('-')[0],
+                    value: Number(val),
+                    fromUnit: fromU,
+                    toUnit: toU
+                  })
+                });
+                if (res.data && res.data.supported) {
+                  resultEl.innerHTML = `<span class="text-emerald-400 font-bold font-mono">${val} ${fromU} = ${res.data.convertedValue} ${toU}</span> <span class="text-slate-400 block text-[10px] mt-1">Formula: ${res.data.formula}</span>`;
+                } else {
+                  resultEl.innerHTML = `<span class="text-amber-400">${res.data.message || 'Conversion not available.'}</span>`;
+                }
+              } catch (err) {
+                resultEl.innerHTML = `<span class="text-rose-400">Error: ${err.message}</span>`;
+              }
+            }}
+            className="w-full py-2 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-all"
+          >
+            Convert Units
+          </button>
+        </div>
+
+        <div id="converterResultDisplay" className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-300 min-h-[42px] flex items-center">
+          <span className="text-slate-500 italic">Enter value and click 'Convert Units' above...</span>
+        </div>
+      </div>
+
       {/* Source Attributions */}
       <CitationBox sources={test.sourceReferences} />
     </div>

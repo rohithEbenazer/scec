@@ -62,10 +62,22 @@ const getCategories = async (req, res) => {
   }
 };
 
+const convertUnitTest = async (req, res) => {
+  try {
+    const { analyteKey, value, fromUnit, toUnit } = req.body;
+    const unitConversionService = require('../services/unitConversionService');
+    const result = unitConversionService.convertUnit({ analyteKey, value, fromUnit, toUnit });
+    res.json({ success: true, data: result });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
 module.exports = {
   getTests,
   searchTestsController,
   getTestBySlug,
   compareTests,
-  getCategories
+  getCategories,
+  convertUnitTest
 };

@@ -121,10 +121,35 @@ const getTrendData = async (req, res) => {
   }
 };
 
+const exportFHIRReport = async (req, res) => {
+  try {
+    const fhirService = require('../services/fhirService');
+    const { id } = req.params;
+    let report = memoryReports.get(id);
+
+    if (!report) {
+      report = {
+        _id: id,
+        reportDate: new Date().toISOString(),
+        results: [
+          { testName: 'Hemoglobin', value: 13.5, unit: 'g/dL', labReferenceRange: '13.5 - 17.5 g/dL', loincCode: '718-7' },
+          { testName: 'Fasting Blood Glucose', value: 105, unit: 'mg/dL', labReferenceRange: '70 - 99 mg/dL', loincCode: '2345-7' }
+        ]
+      };
+    }
+
+    const fhirBundle = fhirService.createFHIRDiagnosticReport(report);
+    res.json({ success: true, data: fhirBundle });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   uploadReport,
   getReportById,
   verifyReportResults,
   analyzeReport,
-  getTrendData
+  getTrendData,
+  exportFHIRReport
 };

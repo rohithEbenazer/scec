@@ -8,11 +8,13 @@ const {
   getReportById,
   verifyReportResults,
   analyzeReport,
-  getTrendData
+  getTrendData,
+  exportFHIRReport
 } = require('../controllers/reportController');
 
 router.post('/upload', upload.single('file'), uploadReport);
 router.get('/trends', getTrendData);
+router.get('/:id/fhir', exportFHIRReport);
 router.get('/:id', getReportById);
 router.post('/:id/verify', verifyReportResults);
 router.post('/:id/analyze', analyzeReport);

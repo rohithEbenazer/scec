@@ -72,13 +72,33 @@ export default function ReportAnalysisPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Laboratory Report Results Breakdown</h1>
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{analysis.overallSummary}</p>
 
-        <div className="flex gap-3 pt-2">
+        <div className="flex flex-wrap gap-3 pt-2">
           <Link
-            to="/reports/rep_sample/trends"
+            to={`/reports/${analysis.reportId}/trends`}
             className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5"
           >
             <Activity className="w-4 h-4" /> View Longitudinal Trends <ArrowRight className="w-3.5 h-3.5" />
           </Link>
+
+          <button
+            onClick={async () => {
+              try {
+                const res = await fetchJson(`/reports/${analysis.reportId}/fhir`);
+                const jsonStr = JSON.stringify(res.data, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `fhir_report_${analysis.reportId}.json`;
+                a.click();
+              } catch (err) {
+                alert('Error generating FHIR R4 Bundle: ' + err.message);
+              }
+            }}
+            className="px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold rounded-xl border border-emerald-500/30 flex items-center gap-1.5"
+          >
+            <FileText className="w-4 h-4" /> Export HL7 FHIR R4 Bundle
+          </button>
         </div>
       </div>
 
